@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Base64 Image Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Tokens ─────────────────────────────────────────── */
+    :root {
+      --ink-0:   #0a0a0c;
+      --ink-1:   #111116;
+      --ink-2:   #18181f;
+      --ink-3:   #222230;
+      --ink-4:   #32324a;
+      --line:    #2a2a3a;
+      --dim:     #484860;
+      --muted:   #7070a0;
+      --body:    #b0b0d0;
+      --head:    #e8e8f8;
+      --white:   #f4f4fc;
+      --accent:  #5b7fff;
+      --accent2: #a78bfa;
+      --ok:      #34d399;
+      --err:     #f87171;
+      --warn:    #fbbf24;
+
+      --sans: "IBM Plex Sans", sans-serif;
+      --mono: "IBM Plex Mono", monospace;
+
+      --r0: 2px;
+      --r1: 4px;
+      --r2: 8px;
+      --r3: 12px;
+
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="light"] {
+      --ink-0:   #f8f8fd;
+      --ink-1:   #f0f0f8;
+      --ink-2:   #e8e8f4;
+      --ink-3:   #dcdcec;
+      --ink-4:   #c8c8e0;
+      --line:    #d0d0e4;
+      --dim:     #a0a0c0;
+      --muted:   #6868a0;
+      --body:    #404060;
+      --head:    #18182a;
+      --white:   #0a0a18;
+      --accent:  #3b5bff;
+      --accent2: #7c3aed;
+      --ok:      #059669;
+      --err:     #dc2626;
+      --warn:    #d97706;
+    }
+
+    /* ── Reset ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 14px; }
+    body {
+      font-family: var(--sans);
+      background: var(--ink-0);
+      color: var(--body);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    /* ── Top Bar ─────────────────────────────────────────── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 52px;
+      border-bottom: 1px solid var(--line);
+      background: var(--ink-0);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      border-radius: var(--r1);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: var(--mono);
+      font-size: 0.857rem;
+      font-weight: 600;
+      color: var(--head);
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sep {
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 0.857rem;
+    }
+
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 0.714rem;
+      color: var(--dim);
+    }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--line);
+      border-radius: var(--r1);
+      color: var(--muted);
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      transition: color 120ms, border-color 120ms, background 120ms;
+    }
+
+    .icon-btn:hover { color: var(--head); border-color: var(--dim); background: var(--ink-2); }
+    .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* ── Tab Rail ────────────────────────────────────────── */
+    .tab-rail {
+      display: flex;
+      padding: 0 32px;
+      border-bottom: 1px solid var(--line);
+      background: var(--ink-0);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 120ms, border-color 120ms;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { color: var(--body); }
+    .tab-btn[aria-selected="true"] { color: var(--head); border-bottom-color: var(--accent); }
+    .tab-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r0); }
+
+    .tab-num {
+      font-size: 0.6rem;
+      background: var(--ink-3);
+      color: var(--dim);
+      padding: 1px 5px;
+      border-radius: var(--r0);
+      letter-spacing: 0.06em;
+    }
+
+    .tab-btn[aria-selected="true"] .tab-num {
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+      color: var(--accent);
+    }
+
+    /* ── Canvas ──────────────────────────────────────────── */
+    .canvas {
+      padding: 28px 32px 64px;
+      max-width: 980px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Panels ──────────────────────────────────────────── */
+    .panel { display: none; }
+    .panel[data-active="true"] { display: flex; flex-direction: column; gap: 16px; }
+
+    /* ── Two Column ──────────────────────────────────────── */
+    .col-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .col-2 { grid-template-columns: 1fr; }
+      .canvas { padding: 16px 16px 48px; }
+      .topbar, .tab-rail { padding: 0 16px; }
+    }
+
+    /* ── Block (card) ────────────────────────────────────── */
+    .block {
+      background: var(--ink-1);
+      border: 1px solid var(--line);
+      border-radius: var(--r2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--ink-2);
+      gap: 8px;
+      min-height: 40px;
+    }
+
+    .block-label {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--dim);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dim);
+      flex-shrink: 0;
+      transition: background 200ms;
+    }
+
+    .status-dot[data-s="ok"]    { background: var(--ok); }
+    .status-dot[data-s="err"]   { background: var(--err); }
+    .status-dot[data-s="live"]  { background: var(--accent); }
+
+    .block-btns { display: flex; align-items: center; gap: 4px; }
+    .block-body { padding: 16px; flex: 1; }
+    .block-body--no-pad { flex: 1; }
+
+    /* ── Drop Zone ───────────────────────────────────────── */
+    .drop-zone {
+      position: relative;
+      border: 1px dashed var(--ink-4);
+      border-radius: var(--r2);
+      padding: 44px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 140ms, background 140ms;
+      outline: none;
+    }
+
+    .drop-zone:hover,
+    .drop-zone:focus-visible {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 5%, transparent);
+    }
+
+    .drop-zone[data-drag="true"] {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dz-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 14px;
+      background: var(--ink-3);
+      border-radius: var(--r2);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      transition: background 140ms, color 140ms;
+    }
+
+    .drop-zone:hover .dz-icon,
+    .drop-zone[data-drag="true"] .dz-icon {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
+    }
+
+    .dz-primary { font-size: 0.929rem; font-weight: 600; color: var(--head); margin-bottom: 4px; }
+    .dz-secondary { font-size: 0.786rem; color: var(--muted); }
+    .dz-caps {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--dim);
+      margin-top: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Checkerboard Preview ────────────────────────────── */
+    .img-wrap {
+      background: repeating-conic-gradient(var(--ink-3) 0% 25%, transparent 0% 50%) 0 0 / 16px 16px;
+      border-radius: var(--r2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      min-height: 160px;
+      max-height: 260px;
+      margin-bottom: 12px;
+    }
+
+    .img-wrap img { max-width: 100%; max-height: 260px; object-fit: contain; display: block; }
+
+    /* ── Meta Table ──────────────────────────────────────── */
+    .meta-table { width: 100%; border-collapse: collapse; }
+    .meta-table tr + tr td { border-top: 1px solid var(--line); }
+    .meta-table td { padding: 5px 10px; font-family: var(--mono); font-size: 0.714rem; }
+    .meta-table td:first-child {
+      color: var(--dim);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      width: 1%;
+      padding-right: 14px;
+    }
+    .meta-table td:last-child { color: var(--body); word-break: break-all; }
+
+    /* ── Format Row ──────────────────────────────────────── */
+    .fmt-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--ink-2);
+    }
+
+    .fmt-row label {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--dim);
+      white-space: nowrap;
+    }
+
+    .fmt-select {
+      background: var(--ink-3);
+      border: 1px solid var(--line);
+      border-radius: var(--r1);
+      color: var(--head);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: border-color 120ms;
+      flex: 1;
+      max-width: 210px;
+    }
+
+    .fmt-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+
+    /* ── Output Textarea ─────────────────────────────────── */
+    .output-ta {
+      width: 100%;
+      min-height: 140px;
+      max-height: 260px;
+      padding: 14px;
+      background: transparent;
+      border: none;
+      color: var(--body);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.75;
+      resize: vertical;
+      outline: none;
+      word-break: break-all;
+      display: block;
+    }
+
+    .output-ta[data-wrap="false"] {
+      white-space: pre;
+      word-break: normal;
+      overflow-x: auto;
+    }
+
+    /* ── Status Bar ──────────────────────────────────────── */
+    .sbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--ink-2);
+    }
+
+    .sbar-stat {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--dim);
+      letter-spacing: 0.04em;
+    }
+
+    .sbar-stat em { color: var(--muted); font-style: normal; }
+
+    .ghost-btn {
+      background: none;
+      border: none;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--accent);
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: color 100ms;
+      padding: 0;
+    }
+
+    .ghost-btn:hover { color: var(--head); }
+    .ghost-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+    /* ── Action Bar ──────────────────────────────────────── */
+    .abar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--ink-2);
+    }
+
+    /* ── Buttons ─────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: var(--r1);
+      font-family: var(--mono);
+      font-size: 0.686rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+      transition: background 100ms, border-color 100ms, color 100ms, opacity 100ms;
+    }
+
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 82%, white); }
+
+    .btn-ghost { background: var(--ink-3); color: var(--body); border-color: var(--line); }
+    .btn-ghost:hover { background: var(--ink-4); color: var(--head); border-color: var(--dim); }
+
+    .btn-danger { background: none; color: var(--err); border-color: transparent; }
+    .btn-danger:hover { background: color-mix(in srgb, var(--err) 12%, transparent); }
+
+    /* ── Decode Textarea ─────────────────────────────────── */
+    .dec-ta {
+      width: 100%;
+      min-height: 200px;
+      max-height: 340px;
+      padding: 14px;
+      background: transparent;
+      border: none;
+      color: var(--body);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      line-height: 1.75;
+      resize: vertical;
+      outline: none;
+      display: block;
+      word-break: break-all;
+    }
+
+    .dec-ta::placeholder { color: var(--dim); }
+
+    /* ── Error Banner ────────────────────────────────────── */
+    .err-bar {
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 14px;
+      background: color-mix(in srgb, var(--err) 8%, transparent);
+      border-top: 1px solid color-mix(in srgb, var(--err) 25%, transparent);
+      font-family: var(--sans);
+      font-size: 0.786rem;
+      color: var(--err);
+      line-height: 1.5;
+    }
+
+    .err-bar[data-show="true"] { display: flex; }
+    .err-x { flex-shrink: 0; font-size: 0.75rem; margin-top: 2px; font-family: var(--mono); }
+
+    /* ── Empty State ─────────────────────────────────────── */
+    .empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      gap: 10px;
+      color: var(--dim);
+    }
+
+    .empty-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--ink-3);
+      border-radius: var(--r2);
+      display: grid;
+      place-items: center;
+    }
+
+    .empty p {
+      font-family: var(--mono);
+      font-size: 0.686rem;
+      text-align: center;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* ── Toast ───────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      background: var(--head);
+      color: var(--ink-0);
+      padding: 8px 18px;
+      border-radius: 100px;
+      font-family: var(--mono);
+      font-size: 0.686rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+      z-index: 999;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    #toast[data-show="true"] { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Scrollbar ───────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--ink-4); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--dim); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <rect x="1" y="1" width="5" height="5" rx="1" fill="white"/>
+          <rect x="8" y="1" width="5" height="5" rx="1" fill="white" opacity=".45"/>
+          <rect x="1" y="8" width="5" height="5" rx="1" fill="white" opacity=".45"/>
+          <rect x="8" y="8" width="5" height="5" rx="1" fill="white"/>
+        </svg>
+      </div>
+      <span class="brand-name">base64</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-sub">image converter</span>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">
+      <svg id="iconMoon" width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <path d="M12.5 9.5A6 6 0 014.5 1.5a6 6 0 108 8z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <svg id="iconSun" width="15" height="15" viewBox="0 0 15 15" fill="none" style="display:none">
+        <path d="M7.5 1V0M7.5 15v-1M1 7.5H0M15 7.5h-1M2.93 2.93L2.22 2.22M12.78 12.78l-.71-.71M2.93 12.07l-.71.71M12.78 2.22l-.71.71M7.5 10.5a3 3 0 100-6 3 3 0 000 6z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- TABS -->
+  <nav class="tab-rail" role="tablist" aria-label="Converter mode">
+    <button role="tab" id="tab-enc" class="tab-btn" aria-selected="true" aria-controls="panel-enc" tabindex="0">
+      <span class="tab-num">01</span>IMAGE → BASE64
+    </button>
+    <button role="tab" id="tab-dec" class="tab-btn" aria-selected="false" aria-controls="panel-dec" tabindex="-1">
+      <span class="tab-num">02</span>BASE64 → IMAGE
+    </button>
+  </nav>
+
+  <!-- CANVAS -->
+  <main class="canvas">
+
+    <!-- ── ENCODE ─────────────────────────────────────── -->
+    <div id="panel-enc" class="panel" role="tabpanel" aria-labelledby="tab-enc" data-active="true">
+
+      <div class="col-2">
+
+        <!-- Input -->
+        <div class="block">
+          <div class="block-head">
+            <span class="block-label"><span class="status-dot" id="encDot"></span>INPUT</span>
+            <div class="block-btns">
+              <button class="btn btn-danger" id="encClearBtn" disabled>CLEAR</button>
+            </div>
+          </div>
+          <div class="block-body">
+            <div class="drop-zone" id="dropZone" tabindex="0" role="button"
+                 aria-label="Drop image, click to browse, or press Enter to open file dialog">
+              <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                     aria-label="Select image file" tabindex="-1" />
+              <div class="dz-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <rect x="2" y="5" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M7 10l3 3 3-3M10 13V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p class="dz-primary">Drop image or click to browse</p>
+              <p class="dz-secondary">Paste from clipboard with Ctrl+V</p>
+              <p class="dz-caps">PNG · JPG · WEBP · SVG · max 10 MB</p>
+            </div>
+            <div class="err-bar" id="encErr" role="alert" aria-live="polite">
+              <span class="err-x">✕</span>
+              <span id="encErrTxt"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="block">
+          <div class="block-head">
+            <span class="block-label"><span class="status-dot" id="prevDot"></span>PREVIEW</span>
+          </div>
+          <div class="block-body">
+            <div class="empty" id="encEmpty">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <rect x="1.5" y="1.5" width="15" height="15" rx="2" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 2"/>
+                  <circle cx="6" cy="6" r="1.5" fill="currentColor"/>
+                  <path d="M1.5 12l4.5-4.5 3 3 2.5-2.5L17 13.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p>No image selected</p>
+            </div>
+            <div id="encPrev" style="display:none">
+              <div class="img-wrap"><img id="encPrevImg" src="" alt="Selected image" /></div>
+              <table class="meta-table" aria-label="Image metadata">
+                <tr><td>NAME</td><td id="mName">—</td></tr>
+                <tr><td>SIZE</td><td id="mSize">—</td></tr>
+                <tr><td>DIMS</td><td id="mDims">—</td></tr>
+                <tr><td>TYPE</td><td id="mType">—</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Output -->
+      <div class="block">
+        <div class="block-head">
+          <span class="block-label"><span class="status-dot" id="outDot"></span>OUTPUT</span>
+        </div>
+        <div class="fmt-row">
+          <label for="fmtSel">FORMAT</label>
+          <select class="fmt-select" id="fmtSel" aria-label="Output format">
+            <option value="raw">Raw Base64</option>
+            <option value="dataurl">Data URL</option>
+            <option value="markdown">Markdown image</option>
+            <option value="html">HTML &lt;img&gt; tag</option>
+            <option value="css">CSS background-image</option>
+            <option value="json">JSON value</option>
+          </select>
+        </div>
+        <div class="block-body--no-pad">
+          <textarea class="output-ta" id="encOut" readonly
+            aria-label="Base64 output"
+            placeholder="Output will appear here after selecting an image…"
+            data-wrap="true"></textarea>
+        </div>
+        <div class="sbar">
+          <span class="sbar-stat" id="charCnt"></span>
+          <button class="ghost-btn" id="wrapBtn" aria-label="Toggle line wrap">WRAP: ON</button>
+        </div>
+        <div class="abar">
+          <button class="btn btn-primary" id="bCopy"   disabled>COPY</button>
+          <button class="btn btn-ghost"   id="bCopyMd" disabled>AS MARKDOWN</button>
+          <button class="btn btn-ghost"   id="bCopyHtml" disabled>AS HTML</button>
+          <button class="btn btn-ghost"   id="bCopyCss" disabled>AS CSS</button>
+          <button class="btn btn-ghost"   id="bCopyJson" disabled>AS JSON</button>
+          <button class="btn btn-ghost"   id="bDlTxt"  disabled>↓ .TXT</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── DECODE ─────────────────────────────────────── -->
+    <div id="panel-dec" class="panel" role="tabpanel" aria-labelledby="tab-dec" data-active="false">
+
+      <div class="col-2">
+
+        <!-- Input -->
+        <div class="block">
+          <div class="block-head">
+            <span class="block-label"><span class="status-dot" id="decDot"></span>BASE64 INPUT</span>
+            <div class="block-btns">
+              <button class="btn btn-danger" id="decClearBtn" disabled>CLEAR</button>
+            </div>
+          </div>
+          <div class="block-body--no-pad">
+            <textarea class="dec-ta" id="decIn" aria-label="Paste Base64 string"
+              placeholder="Paste Raw Base64 or a Data URL here…&#10;&#10;data:image/png;base64,iVBORw0KGgo…&#10;&#10;Whitespace is trimmed automatically."
+              spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+          </div>
+          <div class="err-bar" id="decErr" role="alert" aria-live="polite">
+            <span class="err-x">✕</span>
+            <span id="decErrTxt"></span>
+          </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="block">
+          <div class="block-head">
+            <span class="block-label"><span class="status-dot" id="decPrevDot"></span>DECODED IMAGE</span>
+          </div>
+          <div class="block-body">
+            <div class="empty" id="decEmpty">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <rect x="1.5" y="1.5" width="15" height="15" rx="2" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 2"/>
+                  <circle cx="6" cy="6" r="1.5" fill="currentColor"/>
+                  <path d="M1.5 12l4.5-4.5 3 3 2.5-2.5L17 13.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p>Paste Base64 above to decode</p>
+            </div>
+            <div id="decPrev" style="display:none">
+              <div class="img-wrap"><img id="decPrevImg" src="" alt="Decoded image" /></div>
+              <table class="meta-table" aria-label="Decoded image metadata">
+                <tr><td>TYPE</td><td id="dType">—</td></tr>
+                <tr><td>EST. SIZE</td><td id="dSize">—</td></tr>
+                <tr><td>DIMS</td><td id="dDims">—</td></tr>
+              </table>
+            </div>
+          </div>
+          <div class="abar">
+            <button class="btn btn-primary" id="bDlImg"    disabled>↓ DOWNLOAD</button>
+            <button class="btn btn-ghost"   id="bCopyImg"  disabled>COPY IMAGE</button>
+            <button class="btn btn-ghost"   id="bCopyDUrl" disabled>COPY DATA URL</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ── Constants ─────────────────────────────────── */
+    const ACCEPTED  = new Set(['image/png','image/jpeg','image/webp','image/svg+xml']);
+    const MAX_BYTES = 10 * 1024 * 1024;
+    const DEBOUNCE  = 380;
+    const FALLBACK  = 'image/png';
+    const LS = { TAB:'b64_tab', FMT:'b64_fmt', THEME:'b64_theme' };
+
+    /* ── State ─────────────────────────────────────── */
+    const S = {
+      enc: { raw:'', mime:'', ready:false, wrap:true },
+      dec: { url:'', mime:'', ready:false },
+      theme: 'dark',
+    };
+
+    /* ── DOM ───────────────────────────────────────── */
+    const D = id => document.getElementById(id);
+    const E = {
+      themeBtn:   D('themeBtn'),
+      iconMoon:   D('iconMoon'),
+      iconSun:    D('iconSun'),
+      tabEnc:     D('tab-enc'),
+      tabDec:     D('tab-dec'),
+      panelEnc:   D('panel-enc'),
+      panelDec:   D('panel-dec'),
+
+      dz:         D('dropZone'),
+      fi:         D('fileInput'),
+      encErr:     D('encErr'),
+      encErrTxt:  D('encErrTxt'),
+      encDot:     D('encDot'),
+      prevDot:    D('prevDot'),
+      outDot:     D('outDot'),
+      encEmpty:   D('encEmpty'),
+      encPrev:    D('encPrev'),
+      encPrevImg: D('encPrevImg'),
+      mName:      D('mName'),
+      mSize:      D('mSize'),
+      mDims:      D('mDims'),
+      mType:      D('mType'),
+      fmtSel:     D('fmtSel'),
+      encOut:     D('encOut'),
+      charCnt:    D('charCnt'),
+      wrapBtn:    D('wrapBtn'),
+      bCopy:      D('bCopy'),
+      bCopyMd:    D('bCopyMd'),
+      bCopyHtml:  D('bCopyHtml'),
+      bCopyCss:   D('bCopyCss'),
+      bCopyJson:  D('bCopyJson'),
+      bDlTxt:     D('bDlTxt'),
+      encClearBtn:D('encClearBtn'),
+
+      decIn:      D('decIn'),
+      decErr:     D('decErr'),
+      decErrTxt:  D('decErrTxt'),
+      decDot:     D('decDot'),
+      decPrevDot: D('decPrevDot'),
+      decEmpty:   D('decEmpty'),
+      decPrev:    D('decPrev'),
+      decPrevImg: D('decPrevImg'),
+      dType:      D('dType'),
+      dSize:      D('dSize'),
+      dDims:      D('dDims'),
+      bDlImg:     D('bDlImg'),
+      bCopyImg:   D('bCopyImg'),
+      bCopyDUrl:  D('bCopyDUrl'),
+      decClearBtn:D('decClearBtn'),
+      toast:      D('toast'),
+    };
+
+    /* ── Helpers ───────────────────────────────────── */
+    const fmtBytes = b => b < 1024 ? `${b} B` : b < 1048576 ? `${(b/1024).toFixed(1)} KB` : `${(b/1048576).toFixed(2)} MB`;
+    const estSize  = b64 => Math.floor(b64.length * 3 / 4) - (b64.match(/=/g)||[]).length;
+    const mimeExt  = m => ({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/svg+xml':'svg'}[m]||'png');
+    const toUrl    = (raw,m) => `data:${m};base64,${raw}`;
+    const rawOf    = url => { const i=url.indexOf(','); return i===-1?null:url.slice(i+1); };
+    const mimeOf   = url => { const m=url.match(/^data:([^;]+);base64,/); return m?m[1]:null; };
+    const isB64    = s => /^[A-Za-z0-9+/]*={0,2}$/.test(s);
+
+    function parseInput(raw) {
+      const s = raw.trim().replace(/\s+/g,'');
+      if (s.startsWith('data:')) {
+        const mime=mimeOf(s), data=rawOf(s);
+        if (!mime||!data) return null;
+        return {raw:data,mime};
+      }
+      return s.length&&isB64(s)?{raw:s,mime:FALLBACK}:null;
+    }
+
+    function buildFmt(fmt,raw,mime) {
+      const url=toUrl(raw,mime);
+      switch(fmt){
+        case 'raw':      return raw;
+        case 'dataurl':  return url;
+        case 'markdown': return `![image](${url})`;
+        case 'html':     return `<img src="${url}" alt="image" />`;
+        case 'css':      return `background-image: url("${url}");`;
+        case 'json':     return JSON.stringify(url);
+        default:         return raw;
+      }
+    }
+
+    function dot(el, s) { delete el.dataset.s; if(s) el.dataset.s=s; }
+
+    /* ── Toast ─────────────────────────────────────── */
+    let tTimer=null;
+    function toast(msg) {
+      clearTimeout(tTimer);
+      E.toast.textContent=msg;
+      E.toast.dataset.show='true';
+      tTimer=setTimeout(()=>E.toast.dataset.show='false',2000);
+    }
+
+    /* ── Clipboard ─────────────────────────────────── */
+    async function copyText(text, label) {
+      try { await navigator.clipboard.writeText(text); }
+      catch {
+        const t=document.createElement('textarea');
+        t.value=text; t.style.cssText='position:fixed;opacity:0';
+        document.body.appendChild(t); t.select();
+        document.execCommand('copy'); document.body.removeChild(t);
+      }
+      toast(label||'COPIED');
+    }
+
+    /* ── Encode ────────────────────────────────────── */
+    function validateFile(f) {
+      if (!ACCEPTED.has(f.type)) return `"${f.name}" is not supported. Use PNG, JPG, WEBP, or SVG.`;
+      if (f.size > MAX_BYTES)    return `File is ${fmtBytes(f.size)} — exceeds the 10 MB limit.`;
+      return null;
+    }
+
+    function processFile(f) {
+      clearEncErr();
+      const e=validateFile(f);
+      if(e){showEncErr(e);return;}
+      const r=new FileReader();
+      r.onerror=()=>showEncErr('Could not read file. Please try again.');
+      r.onload=ev=>{
+        const url=ev.target.result, raw=rawOf(url);
+        if(!raw){showEncErr('File could not be parsed.');return;}
+        const img=new Image();
+        img.onerror=()=>showEncErr('File appears corrupted or unreadable.');
+        img.onload=()=>{
+          S.enc.raw=raw; S.enc.mime=f.type; S.enc.ready=true;
+          E.encPrevImg.src=url;
+          E.mName.textContent=f.name;
+          E.mSize.textContent=fmtBytes(f.size);
+          E.mDims.textContent=`${img.naturalWidth} × ${img.naturalHeight}`;
+          E.mType.textContent=f.type;
+          E.encPrev.style.display='block';
+          E.encEmpty.style.display='none';
+          dot(E.prevDot,'ok'); dot(E.encDot,'ok');
+          refreshOut();
+          setEncBtns(true);
+        };
+        img.src=url;
+      };
+      r.readAsDataURL(f);
+    }
+
+    function refreshOut() {
+      if(!S.enc.ready)return;
+      const text=buildFmt(E.fmtSel.value,S.enc.raw,S.enc.mime);
+      E.encOut.value=text;
+      E.charCnt.innerHTML=`<em>${text.length.toLocaleString()}</em> chars`;
+      dot(E.outDot,'live');
+    }
+
+    function setEncBtns(on) {
+      [E.bCopy,E.bCopyMd,E.bCopyHtml,E.bCopyCss,E.bCopyJson,E.bDlTxt,E.encClearBtn]
+        .forEach(b=>b.disabled=!on);
+    }
+
+    function clearEncState() {
+      S.enc.raw=''; S.enc.mime=''; S.enc.ready=false;
+      E.fi.value=''; E.encOut.value=''; E.charCnt.textContent='';
+      E.encPrev.style.display='none'; E.encEmpty.style.display='flex';
+      ['mName','mSize','mDims','mType'].forEach(id=>E[id].textContent='—');
+      setEncBtns(false); clearEncErr();
+      dot(E.encDot,null); dot(E.prevDot,null); dot(E.outDot,null);
+    }
+
+    function showEncErr(msg) { E.encErrTxt.textContent=msg; E.encErr.dataset.show='true'; dot(E.encDot,'err'); }
+    function clearEncErr()   { E.encErr.dataset.show='false'; E.encErrTxt.textContent=''; }
+
+    /* ── Decode ────────────────────────────────────── */
+    let decTimer=null;
+    function schedDecode() { clearTimeout(decTimer); decTimer=setTimeout(runDecode,DEBOUNCE); }
+
+    function runDecode() {
+      if(!E.decIn.value.trim()){clearDecState();return;}
+      clearDecErr();
+      const parsed=parseInput(E.decIn.value);
+      if(!parsed){showDecErr('Not a valid Base64 string or Data URL. Check for extra characters.');hideDecPrev();return;}
+      const url=toUrl(parsed.raw,parsed.mime);
+      const img=new Image();
+      img.onerror=()=>{showDecErr('Decodes but does not produce a valid image. Data may be corrupted.');hideDecPrev();};
+      img.onload=()=>{
+        S.dec.url=url; S.dec.mime=parsed.mime; S.dec.ready=true;
+        E.decPrevImg.src=url;
+        E.dType.textContent=parsed.mime;
+        E.dSize.textContent=fmtBytes(estSize(parsed.raw));
+        E.dDims.textContent=`${img.naturalWidth} × ${img.naturalHeight}`;
+        E.decPrev.style.display='block';
+        E.decEmpty.style.display='none';
+        dot(E.decPrevDot,'ok'); dot(E.decDot,'ok');
+        E.bDlImg.disabled=false; E.bCopyImg.disabled=false;
+        E.bCopyDUrl.disabled=false; E.decClearBtn.disabled=false;
+      };
+      img.src=url;
+    }
+
+    function hideDecPrev() {
+      S.dec.ready=false;
+      E.decPrev.style.display='none'; E.decEmpty.style.display='flex';
+      dot(E.decPrevDot,null);
+      E.bDlImg.disabled=true; E.bCopyImg.disabled=true; E.bCopyDUrl.disabled=true;
+    }
+
+    function clearDecState() {
+      S.dec.url=''; S.dec.mime=''; S.dec.ready=false;
+      E.decIn.value='';
+      E.decPrev.style.display='none'; E.decEmpty.style.display='flex';
+      ['dType','dSize','dDims'].forEach(id=>E[id].textContent='—');
+      clearDecErr(); dot(E.decDot,null); dot(E.decPrevDot,null);
+      E.bDlImg.disabled=true; E.bCopyImg.disabled=true;
+      E.bCopyDUrl.disabled=true; E.decClearBtn.disabled=true;
+    }
+
+    function showDecErr(msg) { E.decErrTxt.textContent=msg; E.decErr.dataset.show='true'; dot(E.decDot,'err'); }
+    function clearDecErr()   { E.decErr.dataset.show='false'; E.decErrTxt.textContent=''; }
+
+    /* ── Download ──────────────────────────────────── */
+    function dl(href,name) {
+      const a=document.createElement('a');
+      a.href=href; a.download=name; a.style.display='none';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    function dlTxt() {
+      if(!S.enc.ready)return;
+      const url=URL.createObjectURL(new Blob([E.encOut.value],{type:'text/plain'}));
+      dl(url,'base64.txt'); URL.revokeObjectURL(url); toast('DOWNLOAD STARTED');
+    }
+
+    function dlImg() {
+      if(!S.dec.ready)return;
+      dl(S.dec.url,`decoded.${mimeExt(S.dec.mime)}`); toast('DOWNLOAD STARTED');
+    }
+
+    async function copyImg() {
+      if(!S.dec.ready)return;
+      try {
+        const blob=await (await fetch(S.dec.url)).blob();
+        await navigator.clipboard.write([new ClipboardItem({[blob.type]:blob})]);
+        toast('IMAGE COPIED');
+      } catch { toast('COPY FAILED — TRY DOWNLOAD'); }
+    }
+
+    /* ── Tabs ──────────────────────────────────────── */
+    function activateTab(id) {
+      const enc=id==='enc';
+      E.tabEnc.setAttribute('aria-selected', enc?'true':'false');
+      E.tabDec.setAttribute('aria-selected', enc?'false':'true');
+      E.tabEnc.setAttribute('tabindex', enc?'0':'-1');
+      E.tabDec.setAttribute('tabindex', enc?'-1':'0');
+      E.panelEnc.dataset.active=enc?'true':'false';
+      E.panelDec.dataset.active=enc?'false':'true';
+      try{localStorage.setItem(LS.TAB,id);}catch{}
+    }
+
+    /* ── Theme ─────────────────────────────────────── */
+    function applyTheme(t) {
+      S.theme=t;
+      document.documentElement.dataset.theme=t;
+      E.iconMoon.style.display=t==='dark'?'block':'none';
+      E.iconSun.style.display =t==='dark'?'none':'block';
+      try{localStorage.setItem(LS.THEME,t);}catch{}
+    }
+
+    /* ── Events ────────────────────────────────────── */
+    function bindEvents() {
+      E.themeBtn.addEventListener('click', ()=>applyTheme(S.theme==='dark'?'light':'dark'));
+
+      E.tabEnc.addEventListener('click',()=>activateTab('enc'));
+      E.tabDec.addEventListener('click',()=>activateTab('dec'));
+      [E.tabEnc,E.tabDec].forEach(t=>t.addEventListener('keydown',ev=>{
+        if(ev.key==='ArrowRight'){E.tabDec.focus();activateTab('dec');}
+        if(ev.key==='ArrowLeft') {E.tabEnc.focus();activateTab('enc');}
+      }));
+
+      E.dz.addEventListener('dragenter',ev=>{ev.preventDefault();E.dz.dataset.drag='true';});
+      E.dz.addEventListener('dragover', ev=>{ev.preventDefault();E.dz.dataset.drag='true';});
+      E.dz.addEventListener('dragleave',ev=>{if(!E.dz.contains(ev.relatedTarget))E.dz.dataset.drag='false';});
+      E.dz.addEventListener('drop',ev=>{
+        ev.preventDefault(); E.dz.dataset.drag='false';
+        const f=ev.dataTransfer&&ev.dataTransfer.files;
+        if(f&&f.length)processFile(f[0]);
+      });
+      E.dz.addEventListener('keydown',ev=>{
+        if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();E.fi.click();}
+      });
+
+      E.fi.addEventListener('change',ev=>{
+        if(ev.target.files&&ev.target.files.length){processFile(ev.target.files[0]);ev.target.value='';}
+      });
+
+      document.addEventListener('paste',ev=>{
+        if(E.panelEnc.dataset.active!=='true')return;
+        if(document.activeElement===E.decIn)return;
+        const items=ev.clipboardData&&ev.clipboardData.items;
+        if(!items)return;
+        for(const it of items){
+          if(it.kind==='file'&&ACCEPTED.has(it.type)){
+            ev.preventDefault(); const f=it.getAsFile(); if(f)processFile(f); return;
+          }
+        }
+      });
+
+      E.decIn.addEventListener('paste',ev=>{
+        const items=ev.clipboardData&&ev.clipboardData.items;
+        if(!items)return;
+        for(const it of items){
+          if(it.kind==='file'){ev.preventDefault();showDecErr('To convert an image, use the "Image → Base64" tab.');return;}
+        }
+      });
+
+      E.fmtSel.addEventListener('change',()=>{refreshOut();try{localStorage.setItem(LS.FMT,E.fmtSel.value);}catch{};});
+      E.encOut.addEventListener('click',function(){if(this.value)this.select();});
+      E.wrapBtn.addEventListener('click',()=>{
+        S.enc.wrap=!S.enc.wrap;
+        E.encOut.dataset.wrap=S.enc.wrap?'true':'false';
+        E.wrapBtn.textContent=`WRAP: ${S.enc.wrap?'ON':'OFF'}`;
+      });
+
+      E.bCopy.addEventListener    ('click',()=>copyText(E.encOut.value,'COPIED'));
+      E.bCopyMd.addEventListener  ('click',()=>copyText(buildFmt('markdown',S.enc.raw,S.enc.mime),'MARKDOWN COPIED'));
+      E.bCopyHtml.addEventListener('click',()=>copyText(buildFmt('html',    S.enc.raw,S.enc.mime),'HTML COPIED'));
+      E.bCopyCss.addEventListener ('click',()=>copyText(buildFmt('css',     S.enc.raw,S.enc.mime),'CSS COPIED'));
+      E.bCopyJson.addEventListener('click',()=>copyText(buildFmt('json',    S.enc.raw,S.enc.mime),'JSON COPIED'));
+      E.bDlTxt.addEventListener   ('click',dlTxt);
+      E.encClearBtn.addEventListener('click',clearEncState);
+
+      E.decIn.addEventListener('input',schedDecode);
+      E.bDlImg.addEventListener   ('click',dlImg);
+      E.bCopyImg.addEventListener ('click',copyImg);
+      E.bCopyDUrl.addEventListener('click',()=>copyText(S.dec.url,'DATA URL COPIED'));
+      E.decClearBtn.addEventListener('click',clearDecState);
+    }
+
+    /* ── Boot ──────────────────────────────────────── */
+    (function boot() {
+      try {
+        const t=localStorage.getItem(LS.TAB);
+        const f=localStorage.getItem(LS.FMT);
+        const th=localStorage.getItem(LS.THEME);
+        if(t==='dec')activateTab('dec');
+        if(f&&E.fmtSel.querySelector(`option[value="${f}"]`))E.fmtSel.value=f;
+        const sysDark=window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(th||(sysDark?'dark':'light'));
+      } catch { applyTheme('dark'); }
+
+      setEncBtns(false);
+      E.bDlImg.disabled=true; E.bCopyImg.disabled=true;
+      E.bCopyDUrl.disabled=true; E.decClearBtn.disabled=true;
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
